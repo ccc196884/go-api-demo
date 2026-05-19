@@ -1,0 +1,131 @@
+openapi: "3.0.3"
+info:
+  title: Go API Demo
+  description: |
+    A production-ready Go REST API skeleton featuring:
+    - RESTful user management endpoints
+    - Stripe webhook processing with signature verification
+    - Idempotency middleware for safe retries
+  version: "1.0.0"
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development
+
+paths:
+  /users:
+    get:
+      summary: List all users
+      operationId: listUsers
+      tags:
+        - Users
+      responses:
+        "200":
+          description: A JSON array of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+              example:
+                - id: 1
+                  name: Alice Johnson
+                  email: alice@example.com
+                - id: 2
+                  name: Bob Smith
+                  email: bob@example.com
+
+    post:
+      summary: Create a new user
+      operationId: createUser
+      tags:
+        - Users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewUser"
+            example:
+              name: Dave Brown
+              email: dave@example.com
+      responses:
+        "201":
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid request body
+
+  /webhook/stripe:
+    post:
+      summary: Handle Stripe webhook events
+      operationId: stripeWebhook
+      tags:
+        - Webhooks
+      parameters:
+        - in: header
+          name: Stripe-Signature
+          required: true
+          schema:
+            type: string
+          description: HMAC signature provided by Stripe for event verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Raw Stripe event payload (verified via HMAC)
+      responses:
+        "200":
+          description: Event processed (or duplicate, safely ignored)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "charge.succeeded handled"
+        "400":
+          description: Invalid signature or malformed payload
+        "503":
+          description: Unable to read request body
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Alice Johnson
+        email:
+          type: string
+          format: email
+          example: alice@example.com
+      required:
+        - id
+        - name
+        - email
+
+    NewUser:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Dave Brown
+        email:
+          type: string
+          format: email
+          example: dave@example.com
+      required:
+        - name
+        - email
